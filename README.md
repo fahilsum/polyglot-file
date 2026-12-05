@@ -1,46 +1,45 @@
 # Polyglot File Generator
 
-Polyglot File Generator adalah alat berbasis web sederhana namun ampuh yang memungkinkan Anda menyembunyikan file ZIP di dalam file media (Gambar atau Audio). File yang dihasilkan akan tetap berfungsi normal sebagai media, namun mengandung data rahasia di dalamnya yang bisa diekstrak kembali.
+Aplikasi web client-side untuk menggabungkan file media (gambar atau audio) dengan arsip ZIP menjadi satu file polyglot, sekaligus menyediakan fitur inspeksi struktur biner langsung di browser.
 
----
+## Fitur
 
-## Fitur Utama
+- **Pemrosesan Lokal (Client-Side):** Seluruh pembacaan header, penyesuaian offset, dan penggabungan file berjalan di memori browser menggunakan File dan Blob API tanpa mengunggah data ke server.
+- **Validasi Format & Magic Bytes:** Memeriksa ekstensi serta signature biner awal file (JPEG, PNG, MP3, dan struktur EOCD pada ZIP).
+- **Penyesuaian Offset ZIP (Offset Rebasing):** Secara otomatis menggeser nilai offset pada *Central Directory* dan *End of Central Directory* sebesar ukuran file host sehingga arsip tetap terbaca dengan baik oleh parser ZIP standar maupun parser yang ketat.
+- **Pratinjau Tata Letak Biner:** Menampilkan rentang offset heksadesimal untuk bagian host, payload ZIP, dan ukuran akhir sebelum file diunduh.
+- **Inspector Bawaan:** Memeriksa file polyglot yang sudah ada untuk mendeteksi format host, status penyesuaian offset ZIP, daftar entri arsip di dalamnya, serta mengekstrak kembali arsip ZIP secara terpisah.
 
-- **100% Client-Side**: Semua pemrosesan file dilakukan langsung di browser Anda. Tidak ada data yang diunggah ke server, menjamin privasi dan keamanan data Anda.
-- **Dukungan Multi-Format**:
-  - **Host**: `.jpg`, `.jpeg`, `.png`, `.mp3`
-  - **Guest**: `.zip`
-- **Antarmuka Modern**: Menggunakan Tailwind CSS untuk desain yang responsif dan mode gelap (dark mode) yang nyaman.
-- **Instan & Ringan**: Tanpa perlu instalasi tambahan, cukup buka file HTML di browser.
+## Format yang Didukung
 
----
+| Peran | Ekstensi | Keterangan |
+| :--- | :--- | :--- |
+| Host | `.jpg`, `.jpeg`, `.png`, `.mp3` | Media pembungkus utama (tetap dapat dibuka atau diputar normal) |
+| Guest | `.zip` | Arsip ZIP32 standar (ZIP64 atau total di atas 4 GiB digabungkan dalam mode raw) |
 
-## Cara Kerja
+## Cara Kerja Singkat
 
-Alat ini memanfaatkan karakteristik struktur file biner. File gambar/audio memiliki penanda akhir file (End of File), sementara program pembaca media biasanya mengabaikan data apa pun yang muncul setelah penanda tersebut. Alat ini menempelkan data ZIP tepat setelah data media asli.
+Format media seperti JPEG, PNG, dan MP3 memiliki penanda akhir atau struktur frame yang membuat pembaca media berhenti memproses setelah data media selesai (misalnya marker `EOI` pada JPEG atau chunk `IEND` pada PNG). Di sisi lain, format ZIP membaca indeks arsip (*End of Central Directory*) dari bagian akhir file.
 
-1. **Host File** dibaca sebagai ArrayBuffer.
-2. **Guest File (ZIP)** dibaca dan digabungkan di akhir buffer Host.
-3. Hasilnya adalah file baru dengan identitas Host namun memiliki muatan ZIP di "ekor" filenya.
+Dengan menempatkan file ZIP setelah akhir data media dan menggeser nilai offset di dalam *Central Directory* sebesar ukuran file host, satu file dapat dibaca secara valid baik sebagai file media maupun sebagai arsip ZIP.
 
----
+## Penggunaan
 
-## Cara Penggunaan
+1. Buka file `index.html` menggunakan browser modern.
+2. Pada tab **Generator**, pilih atau seret file **Host** (`.jpg`, `.jpeg`, `.png`, atau `.mp3`) dan file **Guest** (`.zip`).
+3. Atur nama file output jika diperlukan (ekstensi otomatis mengikuti file host).
+4. Pastikan opsi **Sesuaikan offset ZIP otomatis** aktif bila menginginkan kompatibilitas penuh dengan parser ZIP ketat.
+5. Klik **Gabungkan & Unduh Polyglot** untuk menyimpan file hasil.
 
-1. **Pilih File Host**: Pilih file `.jpg`, `.jpeg`, `.png`, `.mp3`.
-2. **Pilih File Guest**: Pilih file `.zip` yang berisi data.
-3. **Nama Output (Opsional)**: Berikan nama untuk file hasil gabungan.
-4. Klik **"GABUNGKAN FILE"**: File akan otomatis terunduh.
+### Membuka & Memverifikasi Hasil
 
-### Cara Membuka File Polyglot Sebagai Host:
-Buka langsung file host dengan klik 2x pada file. Maka file host akan terbuka.
+- **Sebagai media:** Buka file hasil secara langsung melalui penampil gambar atau pemutar audio bawaan sistem.
+- **Sebagai arsip ZIP:** Buka langsung menggunakan aplikasi pengelola arsip (seperti 7-Zip atau WinRAR), atau gunakan tab **Inspector** pada aplikasi ini untuk melihat isi arsip dan mengekstraknya kembali ke file `.zip`.
 
-### Cara Membuka File Polyglot Sebagai Guest:
-Buka menggunakan aplikasi ekstraktor seperti 7-Zip tanpa mengganti ekstensi file.
+## Lisensi
 
----
+Proyek ini dirilis di bawah lisensi [MIT](LICENSE).
 
-## ⚠️ Disclaimer
+## Disclaimer
 
-Proyek ini dibuat untuk tujuan edukasi dan riset keamanan. Penulis tidak bertanggung jawab atas penyalahgunaan alat ini. Selalu gunakan teknologi ini secara etis dan bertanggung jawab.
-
+Proyek ini dibuat hanya untuk kebutuhan edukasi dan pembelajaran mengenai struktur format file biner semata. Segala risiko penggunaan alat ini sepenuhnya berada di tangan pengguna — *do with your own risk*.

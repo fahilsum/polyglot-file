@@ -1,287 +1,1400 @@
 <!DOCTYPE html>
+<!--
+  Polyglot File Generator
+  Author     : fahilsum
+  Repository : https://github.com/fahilsum/polyglot-file
+  License    : MIT
+-->
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="fahilsum">
+    <meta name="description" content="Utilitas client-side berbasis browser untuk menggabungkan file media dan arsip ZIP menjadi file polyglot serta memeriksa struktur binernya.">
+    <meta name="repository" content="https://github.com/fahilsum/polyglot-file">
+    <link rel="author" href="https://github.com/fahilsum/polyglot-file">
+    <!-- Source watermark: https://github.com/fahilsum/polyglot-file -->
     <title>Polyglot File Generator</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
     <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        body { background-color: #0f172a; color: #e2e8f0; }
-        .drop-zone { border: 2px dashed #334155; transition: all 0.3s; }
-        .drop-zone:hover { border-color: #38bdf8; background-color: #1e293b; }
-        .file-error { border-color: #ef4444 !important; }
-        .file-success { border-color: #10b981 !important; }
-    </style>
-</head>
-<!-- fahilsum -->
-<body class="p-4 md:p-8">
-    <div class="max-w-3xl mx-auto">
-        <header class="mb-8 text-center">
-            <h1 class="text-3xl font-bold text-sky-400 mb-2">Polyglot File Generator</h1>
-            <p class="text-slate-400 italic">Semua proses dilakukan di browser Anda (100% Client-Side / Aman)</p>
-        </header>
-
-        <div class="bg-slate-800 p-6 rounded-xl shadow-2xl border border-slate-700">
-            <div class="mb-6">
-                <label class="block mb-2 font-semibold text-lg">
-                    1. File Host
-                    <span class="text-sm font-normal text-sky-300">(.jpg, .jpeg, .png, .mp3)</span>
-                </label>
-                <div class="relative">
-                    <input type="file" id="hostFile" accept=".jpg,.jpeg,.png,.mp3" 
-                           class="block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-sky-500 file:text-white hover:file:bg-sky-600 file:transition-colors">
-                    <div id="hostStatus" class="mt-2 text-sm hidden"></div>
-                </div>
-                <div class="mt-2 text-xs text-slate-400">
-                    File media yang akan menjadi pembungkus utama. File tetap dapat dibuka/diputar normal.
-                </div>
-            </div>
-
-            <div class="mb-8">
-                <label class="block mb-2 font-semibold text-lg">
-                    2. File Guest
-                    <span class="text-sm font-normal text-emerald-300">(.zip)</span>
-                </label>
-                <div class="relative">
-                    <input type="file" id="guestFile" accept=".zip" 
-                           class="block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-emerald-500 file:text-white hover:file:bg-emerald-600 file:transition-colors">
-                    <div id="guestStatus" class="mt-2 text-sm hidden"></div>
-                </div>
-                <div class="mt-2 text-xs text-slate-400">
-                    File ZIP yang akan disembunyikan. File ZIP bisa berisi berbagai tipe file di dalamnya.
-                </div>
-            </div>
-
-            <div class="mt-8 mb-6">
-                <label class="block mb-2 font-semibold text-lg">3. Output (Opsional) </label>
-                <input type="text" id="outputName" placeholder="nama_polyglot.(ext)"
-                       class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-sky-300 focus:outline-none focus:border-sky-500 transition-colors">
-                <div class="mt-2 text-xs text-slate-400">
-                    Nama file output. Ekstensi akan disesuaikan dengan file host (misal: .jpg, .jpeg, .png, .mp3)
-                </div>
-            </div>
-
-            <button onclick="combineFiles()" id="combineBtn" 
-                    class="w-full mt-6 bg-gradient-to-r from-sky-500 to-sky-600 hover:from-sky-600 hover:to-sky-700 text-white font-bold py-4 rounded-lg transition-all duration-300 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100">
-                GABUNGKAN FILE
-            </button>
-        </div>
-
-        <div id="status" class="mt-6 text-center hidden">
-            <div class="p-4 bg-emerald-900/30 border border-emerald-500 text-emerald-400 rounded-lg animate-pulse">
-                File Berhasil Digabung! Mengunduh otomatis...
-            </div>
-        </div>
-
-        <div id="error" class="mt-6 text-center hidden">
-            <div class="p-4 bg-red-900/30 border border-red-500 text-red-400 rounded-lg">
-                <span id="errorMessage"></span>
-            </div>
-        </div>
-
-        <div class="mt-10 p-6 bg-slate-900/50 border border-slate-600 rounded-xl">
-            <h3 class="text-xl font-bold text-red-400 mb-4">Catatan Penting:</h3>
-            
-            <div class="space-y-4 text-slate-300">
-                <div class="p-3 bg-slate-800/50 rounded-lg">
-                    <h4 class="font-semibold text-sky-300 mb-1">Client-Side Only:</h4>
-                    <p class="text-sm">
-                        <span class="font-bold">ALAT INI HANYA BERJALAN DI KOMPUTER ANDA!</span><br>
-                        Semua proses penggabungan file dilakukan sepenuhnya di browser Anda.
-                        <span class="font-medium">Tidak ada data yang dikirim ke server mana pun.</span>
-                        File Anda tetap aman dan privat di perangkat Anda sendiri.
-                    </p>
-                </div>
-                
-                <div class="p-3 bg-slate-800/50 rounded-lg">
-                    <h4 class="font-semibold text-sky-300 mb-1">File yang Diizinkan:</h4>
-                    <ul class="list-disc pl-5 space-y-1 text-sm">
-                        <li><span class="font-medium">Host:</span> JPG, JPEG, PNG, MP3</li>
-                        <li><span class="font-medium">Guest:</span> ZIP</li>
-                    </ul>
-                </div>
-                
-                <div class="p-3 bg-slate-800/50 rounded-lg">
-                    <h4 class="font-semibold text-sky-300 mb-1">Tentang File ZIP:</h4>
-                    <p class="text-sm">
-                        File ZIP dapat berisi berbagai jenis file di dalamnya (dokumen, gambar, video, executable, dll).
-                        Setelah digabung, file ZIP akan tersembunyi di bagian akhir file host.
-                    </p>
-                </div>
-            </div>
-        </div>
-        <p class="mt-8 text-center">⚠️ For educational/research purposes only. <span class="font-bold">Use at your own risk.</span> ⚠️</p>
-
-        <footer class="mt-8 text-slate-500 text-sm text-center border-t border-slate-700 pt-4">
-            <p><span class="font-bold">2026 | Fahilsum</span></p>
-        </footer>
-    </div>
-    <!-- fahilsum -->
     <script>
-        const hostFileInput = document.getElementById('hostFile');
-        const guestFileInput = document.getElementById('guestFile');
-        const outputNameInput = document.getElementById('outputName');
-        const statusDiv = document.getElementById('status');
-        const errorDiv = document.getElementById('error');
-        const errorMessage = document.getElementById('errorMessage');
-        const combineBtn = document.getElementById('combineBtn');
-        const hostStatus = document.getElementById('hostStatus');
-        const guestStatus = document.getElementById('guestStatus');
-
-        hostFileInput.addEventListener('change', function() {
-            const file = this.files[0];
-            if (!file) return;
-            
-            const allowedExtensions = ['.jpg', '.jpeg', '.png', '.mp3'];
-            const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
-            
-            if (!allowedExtensions.includes(fileExtension)) {
-                showError(`File host harus berekstensi ${allowedExtensions.join(', ')}`);
-                hostStatus.textContent = '❌ Format file tidak diizinkan';
-                hostStatus.className = 'mt-2 text-sm text-red-400';
-                hostStatus.classList.remove('hidden');
-                this.classList.add('file-error');
-                combineBtn.disabled = true;
-                return;
-            }
-            
-            if (!outputNameInput.value) {
-                const nameWithoutExt = file.name.substring(0, file.name.lastIndexOf('.'));
-                outputNameInput.value = nameWithoutExt + '_polyglot' + fileExtension;
-            }
-            
-            hostStatus.textContent = `✅ ${file.name} (${formatBytes(file.size)})`;
-            hostStatus.className = 'mt-2 text-sm text-green-400';
-            hostStatus.classList.remove('hidden');
-            this.classList.remove('file-error');
-            this.classList.add('file-success');
-            validateAll();
-        });
-
-        guestFileInput.addEventListener('change', function() {
-            const file = this.files[0];
-            if (!file) return;
-            
-            const allowedExtension = '.zip';
-            const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
-            
-            if (fileExtension !== allowedExtension) {
-                showError('File guest harus berekstensi .zip');
-                guestStatus.textContent = '❌ Hanya file ZIP yang diizinkan';
-                guestStatus.className = 'mt-2 text-sm text-red-400';
-                guestStatus.classList.remove('hidden');
-                this.classList.add('file-error');
-                combineBtn.disabled = true;
-                return;
-            }
-            
-            guestStatus.textContent = `✅ ${file.name} (${formatBytes(file.size)})`;
-            guestStatus.className = 'mt-2 text-sm text-green-400';
-            guestStatus.classList.remove('hidden');
-            this.classList.remove('file-error');
-            this.classList.add('file-success');
-            validateAll();
-        });
-
-        function formatBytes(bytes, decimals = 2) {
-            if (bytes === 0) return '0 Bytes';
-            const k = 1024;
-            const dm = decimals < 0 ? 0 : decimals;
-            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
-        }
-
-        function validateAll() {
-            const hostFile = hostFileInput.files[0];
-            const guestFile = guestFileInput.files[0];
-            
-            if (hostFile && guestFile) {
-                const hostExt = '.' + hostFile.name.split('.').pop().toLowerCase();
-                const guestExt = '.' + guestFile.name.split('.').pop().toLowerCase();
-                
-                const allowedHost = ['.jpg', '.jpeg', '.png', '.mp3'];
-                const allowedGuest = ['.zip'];
-                
-                if (allowedHost.includes(hostExt) && allowedGuest.includes(guestExt)) {
-                    combineBtn.disabled = false;
-                    hideError();
-                    return true;
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+                    },
+                    colors: {
+                        canvas: '#090d16',
+                        surface: '#0f1623',
+                        panel: '#141d2e',
+                        borderline: '#1f2b40'
+                    }
                 }
             }
-            
-            combineBtn.disabled = true;
-            return false;
+        };
+    </script>
+    <style>
+        :root {
+            color-scheme: dark;
         }
-
-        function showError(message) {
-            errorMessage.textContent = message;
-            errorDiv.classList.remove('hidden');
-            statusDiv.classList.add('hidden');
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #090d16;
+            color: #e2e8f0;
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.06), transparent 55%),
+                linear-gradient(to right, rgba(31, 43, 64, 0.25) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(31, 43, 64, 0.25) 1px, transparent 1px);
+            background-size: 100% 100%, 32px 32px, 32px 32px;
         }
-
-        function hideError() {
-            errorDiv.classList.add('hidden');
+        code, pre, .font-mono {
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+            font-variant-numeric: tabular-nums;
         }
+        .drop-zone {
+            border: 1px dashed #2b3b55;
+            background-color: rgba(15, 22, 35, 0.7);
+            transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+        }
+        .drop-zone:hover,
+        .drop-zone:focus-within {
+            border-color: #38bdf8;
+            background-color: rgba(20, 29, 46, 0.9);
+        }
+        .drop-zone.drag-active-sky {
+            border-color: #38bdf8;
+            background-color: rgba(56, 189, 248, 0.08);
+            box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+        }
+        .drop-zone.drag-active-emerald {
+            border-color: #10b981;
+            background-color: rgba(16, 185, 129, 0.08);
+            box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35);
+        }
+        .drop-zone.file-success-sky {
+            border-style: solid;
+            border-color: rgba(56, 189, 248, 0.45);
+            background-color: rgba(14, 165, 233, 0.04);
+        }
+        .drop-zone.file-success-emerald {
+            border-style: solid;
+            border-color: rgba(16, 185, 129, 0.45);
+            background-color: rgba(16, 185, 129, 0.04);
+        }
+        .drop-zone.file-error {
+            border-style: solid;
+            border-color: rgba(244, 63, 94, 0.65);
+            background-color: rgba(244, 63, 94, 0.05);
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 22, 35, 0.6);
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #2b3b55;
+            border-radius: 3px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #3b4f70;
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/20 selection:text-sky-200">
+    <!-- Source watermark: https://github.com/fahilsum/polyglot-file -->
+    <div class="max-w-3xl mx-auto px-4 py-8 sm:px-6 sm:py-12">
 
-        async function combineFiles() {
-            if (!validateAll()) {
-                showError('Harap pilih file yang sesuai dengan format yang diizinkan!');
-                return;
+        <!-- Header -->
+        <header class="mb-8">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <span class="font-mono text-[11px] uppercase tracking-[0.14em] text-sky-400 font-medium">
+                    Client-Side Binary Utility
+                </span>
+                <div class="flex items-center gap-2 font-mono text-[11px] text-slate-400">
+                    <span class="px-2 py-0.5 rounded bg-surface border border-borderline">100% Lokal</span>
+                    <span class="px-2 py-0.5 rounded bg-surface border border-borderline">Zero Upload</span>
+                </div>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-100">
+                Polyglot File Generator
+            </h1>
+            <p class="mt-2 text-sm sm:text-base text-slate-400 leading-relaxed">
+                Gabungkan file media sebagai host dengan arsip ZIP sebagai guest langsung di browser Anda, lengkap dengan penyesuaian offset biner dan inspeksi struktur.
+            </p>
+        </header>
+
+        <!-- Main Workspace Card -->
+        <main class="bg-surface border border-borderline rounded-xl shadow-2xl shadow-black/40 overflow-hidden">
+
+            <!-- Mode Tabs -->
+            <div class="flex items-center justify-between border-b border-borderline px-4 sm:px-6 bg-panel/60">
+                <div class="flex gap-1" role="tablist" aria-label="Mode utilitas">
+                    <button type="button" id="tabGenerator" role="tab" aria-selected="true"
+                            class="px-4 py-3.5 text-sm font-medium border-b-2 border-sky-400 text-slate-100 transition-colors">
+                        Generator
+                    </button>
+                    <button type="button" id="tabInspector" role="tab" aria-selected="false"
+                            class="px-4 py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-colors">
+                        Inspector
+                    </button>
+                </div>
+                <span class="hidden sm:inline-block font-mono text-xs text-slate-500">
+                    ArrayBuffer / Blob API
+                </span>
+            </div>
+
+            <!-- GENERATOR PANEL -->
+            <section id="panelGenerator" class="p-5 sm:p-6 space-y-6">
+
+                <!-- Step 1: Host File -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="hostFile" class="text-sm font-medium text-slate-200 flex items-center gap-2">
+                            <span class="font-mono text-xs px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">01</span>
+                            File Host
+                        </label>
+                        <span class="font-mono text-xs text-slate-400">.jpg .jpeg .png .mp3</span>
+                    </div>
+
+                    <div id="hostDropZone" class="drop-zone rounded-lg p-4 relative">
+                        <input type="file" id="hostFile" accept=".jpg,.jpeg,.png,.mp3" class="sr-only">
+                        <label for="hostFile" id="hostPrompt" class="flex flex-col sm:flex-row items-center justify-between gap-3 cursor-pointer">
+                            <div class="flex items-center gap-3 text-center sm:text-left">
+                                <div class="w-9 h-9 rounded-lg bg-panel border border-borderline flex items-center justify-center text-sky-400 shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium text-slate-200">Pilih atau tarik file host ke sini</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">File media tetap dapat dibuka atau diputar seperti biasa</p>
+                                </div>
+                            </div>
+                            <span class="px-3 py-1.5 rounded-md bg-panel hover:bg-slate-800 border border-borderline text-xs font-medium text-slate-200 shrink-0 transition-colors">
+                                Pilih File
+                            </span>
+                        </label>
+
+                        <div id="hostSelected" class="hidden flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400 shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                                    </svg>
+                                </div>
+                                <div class="min-w-0">
+                                    <p id="hostFileName" class="font-mono text-xs sm:text-sm font-medium text-slate-100 truncate"></p>
+                                    <p id="hostFileMeta" class="font-mono text-xs text-sky-400 mt-0.5"></p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <label for="hostFile" class="px-2.5 py-1 rounded bg-panel hover:bg-slate-800 border border-borderline text-xs text-slate-300 cursor-pointer transition-colors">
+                                    Ganti
+                                </label>
+                                <button type="button" id="clearHostBtn" class="px-2.5 py-1 rounded bg-panel hover:bg-rose-950/50 border border-borderline hover:border-rose-500/40 text-xs text-slate-400 hover:text-rose-300 transition-colors">
+                                    Hapus
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <p id="hostStatus" class="mt-2 font-mono text-xs hidden"></p>
+                </div>
+
+                <!-- Step 2: Guest File -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="guestFile" class="text-sm font-medium text-slate-200 flex items-center gap-2">
+                            <span class="font-mono text-xs px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">02</span>
+                            File Guest
+                        </label>
+                        <span class="font-mono text-xs text-slate-400">.zip</span>
+                    </div>
+
+                    <div id="guestDropZone" class="drop-zone rounded-lg p-4 relative">
+                        <input type="file" id="guestFile" accept=".zip" class="sr-only">
+                        <label for="guestFile" id="guestPrompt" class="flex flex-col sm:flex-row items-center justify-between gap-3 cursor-pointer">
+                            <div class="flex items-center gap-3 text-center sm:text-left">
+                                <div class="w-9 h-9 rounded-lg bg-panel border border-borderline flex items-center justify-center text-emerald-400 shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium text-slate-200">Pilih atau tarik arsip ZIP ke sini</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">Arsip disisipkan di bagian akhir setelah penanda akhir file host</p>
+                                </div>
+                            </div>
+                            <span class="px-3 py-1.5 rounded-md bg-panel hover:bg-slate-800 border border-borderline text-xs font-medium text-slate-200 shrink-0 transition-colors">
+                                Pilih ZIP
+                            </span>
+                        </label>
+
+                        <div id="guestSelected" class="hidden flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
+                                    </svg>
+                                </div>
+                                <div class="min-w-0">
+                                    <p id="guestFileName" class="font-mono text-xs sm:text-sm font-medium text-slate-100 truncate"></p>
+                                    <p id="guestFileMeta" class="font-mono text-xs text-emerald-400 mt-0.5"></p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <label for="guestFile" class="px-2.5 py-1 rounded bg-panel hover:bg-slate-800 border border-borderline text-xs text-slate-300 cursor-pointer transition-colors">
+                                    Ganti
+                                </label>
+                                <button type="button" id="clearGuestBtn" class="px-2.5 py-1 rounded bg-panel hover:bg-rose-950/50 border border-borderline hover:border-rose-500/40 text-xs text-slate-400 hover:text-rose-300 transition-colors">
+                                    Hapus
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <p id="guestStatus" class="mt-2 font-mono text-xs hidden"></p>
+
+                    <!-- Guest ZIP Entry Preview -->
+                    <div id="guestEntriesPreview" class="hidden mt-2.5 rounded-lg bg-canvas/80 border border-borderline px-3 py-2.5">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="font-mono text-[11px] uppercase tracking-wider text-slate-400">Daftar Entri ZIP</span>
+                            <span id="guestEntriesCount" class="font-mono text-[11px] text-slate-400"></span>
+                        </div>
+                        <ul id="guestEntriesList" class="font-mono text-xs text-slate-300 space-y-1 max-h-28 overflow-y-auto custom-scroll"></ul>
+                    </div>
+                </div>
+
+                <!-- Step 3: Output Config -->
+                <div class="pt-1 border-t border-borderline/80 space-y-4">
+                    <div>
+                        <label for="outputName" class="text-sm font-medium text-slate-200 flex items-center gap-2 mb-2">
+                            <span class="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-slate-600/50">03</span>
+                            Nama Output (Opsional)
+                        </label>
+                        <div class="flex items-stretch rounded-lg bg-canvas border border-borderline focus-within:border-sky-500 transition-colors overflow-hidden">
+                            <input type="text" id="outputName" placeholder="polyglot_result" autocomplete="off" spellcheck="false"
+                                   class="flex-1 bg-transparent px-3.5 py-2.5 font-mono text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none">
+                            <span id="outputExtSuffix" class="flex items-center px-3.5 bg-panel border-l border-borderline font-mono text-xs text-sky-400 select-none">
+                                .ext
+                            </span>
+                        </div>
+                        <p class="mt-1.5 text-xs text-slate-400">
+                            Ekstensi file output otomatis mengikuti format file host agar tetap terbaca oleh pemutar media.
+                        </p>
+                    </div>
+
+                    <!-- Offset Rebasing Option -->
+                    <label class="flex items-start gap-3 p-3 rounded-lg bg-panel/60 border border-borderline cursor-pointer hover:border-slate-600 transition-colors">
+                        <input type="checkbox" id="rebaseOffsets" checked
+                               class="mt-0.5 h-4 w-4 rounded border-slate-600 bg-canvas text-sky-500 focus:ring-sky-500/40 focus:ring-offset-0">
+                        <div class="text-xs leading-relaxed">
+                            <span class="block font-medium text-slate-200">Sesuaikan offset ZIP otomatis (Offset Rebasing)</span>
+                            <span class="block text-slate-400 mt-0.5">
+                                Menggeser offset <span class="font-mono text-slate-300">Central Directory</span> dan <span class="font-mono text-slate-300">Local File Header</span> sebesar ukuran host agar arsip tetap valid pada parser ZIP ketat.
+                            </span>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Live Binary Byte Map -->
+                <div id="layoutPreview" class="hidden rounded-lg bg-canvas border border-borderline p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono text-[11px] uppercase tracking-wider text-slate-400">Struktur Biner Output</span>
+                        <span id="layoutModeBadge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20"></span>
+                    </div>
+                    <div class="h-2.5 w-full rounded-full overflow-hidden bg-panel flex">
+                        <div id="barHost" class="bg-sky-500 transition-all duration-300" style="width: 50%"></div>
+                        <div id="barGuest" class="bg-emerald-500 transition-all duration-300" style="width: 50%"></div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono text-xs pt-1">
+                        <div class="p-2.5 rounded bg-surface border border-borderline">
+                            <span class="text-[11px] text-slate-400 block">Host Range</span>
+                            <span id="mapHostRange" class="text-sky-400 mt-0.5 block"></span>
+                        </div>
+                        <div class="p-2.5 rounded bg-surface border border-borderline">
+                            <span class="text-[11px] text-slate-400 block">ZIP Payload</span>
+                            <span id="mapGuestRange" class="text-emerald-400 mt-0.5 block"></span>
+                        </div>
+                        <div class="p-2.5 rounded bg-surface border border-borderline">
+                            <span class="text-[11px] text-slate-400 block">Total Output</span>
+                            <span id="mapTotalSize" class="text-slate-100 mt-0.5 block"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Combine Action -->
+                <button type="button" id="combineBtn" disabled
+                        class="w-full py-3.5 px-4 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:border disabled:border-borderline text-white text-sm font-semibold tracking-wide transition-colors cursor-pointer disabled:cursor-not-allowed">
+                    Gabungkan &amp; Unduh Polyglot
+                </button>
+
+                <!-- Feedback Alerts -->
+                <div id="statusBanner" class="hidden rounded-lg p-3.5 bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 text-sm flex items-start gap-2.5">
+                    <svg class="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                    </svg>
+                    <span id="statusMessage"></span>
+                </div>
+
+                <div id="errorBanner" class="hidden rounded-lg p-3.5 bg-rose-950/40 border border-rose-500/40 text-rose-300 text-sm flex items-start gap-2.5">
+                    <svg class="w-4 h-4 text-rose-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+                    </svg>
+                    <span id="errorMessage"></span>
+                </div>
+            </section>
+
+            <!-- INSPECTOR PANEL -->
+            <section id="panelInspector" class="hidden p-5 sm:p-6 space-y-5">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="inspectFile" class="text-sm font-medium text-slate-200">
+                            Periksa File Polyglot
+                        </label>
+                        <span class="font-mono text-xs text-slate-400">.jpg .jpeg .png .mp3 .zip</span>
+                    </div>
+                    <div id="inspectDropZone" class="drop-zone rounded-lg p-5 relative">
+                        <input type="file" id="inspectFile" accept=".jpg,.jpeg,.png,.mp3,.zip" class="sr-only">
+                        <label for="inspectFile" class="flex flex-col sm:flex-row items-center justify-between gap-3 cursor-pointer">
+                            <div class="flex items-center gap-3 text-center sm:text-left">
+                                <div class="w-9 h-9 rounded-lg bg-panel border border-borderline flex items-center justify-center text-sky-400 shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium text-slate-200">Pilih atau tarik file untuk diinspeksi</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">Mendeteksi signature media, struktur EOCD ZIP, dan status offset</p>
+                                </div>
+                            </div>
+                            <span class="px-3 py-1.5 rounded-md bg-panel hover:bg-slate-800 border border-borderline text-xs font-medium text-slate-200 shrink-0 transition-colors">
+                                Analisis File
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="inspectErrorBanner" class="hidden rounded-lg p-3.5 bg-rose-950/40 border border-rose-500/40 text-rose-300 text-sm"></div>
+
+                <div id="inspectResult" class="hidden space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs">
+                        <div class="p-3.5 rounded-lg bg-canvas border border-borderline">
+                            <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Identifikasi Awal File</span>
+                            <p id="inspectHostFormat" class="text-sm font-semibold text-sky-400 mt-1"></p>
+                            <p id="inspectHostDetail" class="text-slate-400 mt-1"></p>
+                        </div>
+                        <div class="p-3.5 rounded-lg bg-canvas border border-borderline">
+                            <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Struktur ZIP Tersemat</span>
+                            <p id="inspectZipStatus" class="text-sm font-semibold text-emerald-400 mt-1"></p>
+                            <p id="inspectZipDetail" class="text-slate-400 mt-1"></p>
+                        </div>
+                    </div>
+
+                    <div id="inspectEntriesBox" class="hidden rounded-lg bg-canvas border border-borderline overflow-hidden">
+                        <div class="px-3.5 py-2.5 bg-panel/70 border-b border-borderline flex items-center justify-between">
+                            <span class="font-mono text-xs text-slate-300">Entri Arsip Terdeteksi</span>
+                            <span id="inspectEntriesMeta" class="font-mono text-xs text-slate-400"></span>
+                        </div>
+                        <div class="max-h-52 overflow-y-auto custom-scroll">
+                            <table class="w-full text-left font-mono text-xs">
+                                <thead class="bg-surface/80 text-slate-400 border-b border-borderline">
+                                    <tr>
+                                        <th class="px-3.5 py-2 font-medium">Nama Entri</th>
+                                        <th class="px-3.5 py-2 font-medium text-right">Asli</th>
+                                        <th class="px-3.5 py-2 font-medium text-right">Terkompresi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inspectEntriesBody" class="divide-y divide-borderline/60 text-slate-300"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <button type="button" id="extractZipBtn" class="hidden w-full py-3 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors cursor-pointer">
+                        Ekstrak &amp; Unduh ZIP Tersemat
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Technical Documentation & Notes -->
+        <section class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-surface/70 border border-borderline">
+                <h2 class="text-sm font-semibold text-slate-200 mb-1.5">Pemrosesan Client-Side</h2>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Seluruh proses validasi header, pembacaan offset Central Directory, dan penggabungan file dieksekusi di memori browser menggunakan File dan Blob API. Tidak ada data yang dikirim ke server eksternal.
+                </p>
+            </div>
+            <div class="p-4 rounded-xl bg-surface/70 border border-borderline">
+                <h2 class="text-sm font-semibold text-slate-200 mb-1.5">Cara Kerja Polyglot</h2>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Parser media membaca dari awal file hingga penanda akhir (<span class="font-mono text-slate-300">EOI</span>/<span class="font-mono text-slate-300">IEND</span>), sedangkan parser ZIP mencari <span class="font-mono text-slate-300">EOCD</span> dari akhir file. Dengan offset rebasing, kedua struktur tetap terbaca secara valid.
+                </p>
+            </div>
+        </section>
+
+        <!-- Disclaimer -->
+        <div class="mt-4 p-4 rounded-xl bg-amber-950/20 border border-amber-500/25">
+            <p class="text-xs text-amber-200/90 leading-relaxed">
+                <span class="font-semibold text-amber-300">Disclaimer:</span>
+                Proyek ini dibuat hanya untuk kebutuhan edukasi dan riset struktur format file semata. Penulis tidak bertanggung jawab atas penyalahgunaan alat ini. Do with your own risk.
+            </p>
+        </div>
+
+        <footer class="mt-8 pt-4 border-t border-borderline/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <span class="font-mono">2026 &mdash; fahilsum</span>
+            <span>MIT License</span>
+        </footer>
+    </div>
+
+    <!--
+      Watermark: https://github.com/fahilsum/polyglot-file
+    -->
+    <script>
+        /*
+         * Polyglot File Generator — Client-Side Engine
+         * Author     : fahilsum
+         * Repository : https://github.com/fahilsum/polyglot-file
+         */
+        (() => {
+            'use strict';
+
+            const ALLOWED_HOST_EXTS = ['.jpg', '.jpeg', '.png', '.mp3'];
+            const MAX_ZIP32_SIZE = 0xFFFFFFFF;
+            const EOCD_SEARCH_WINDOW = 65535 + 22;
+
+            const state = {
+                hostFile: null,
+                hostInfo: null,
+                guestFile: null,
+                guestInfo: null,
+                outputEdited: false,
+                statusTimer: null,
+                inspectFile: null,
+                inspectReport: null
+            };
+
+            // DOM references
+            const tabGenerator = document.getElementById('tabGenerator');
+            const tabInspector = document.getElementById('tabInspector');
+            const panelGenerator = document.getElementById('panelGenerator');
+            const panelInspector = document.getElementById('panelInspector');
+
+            const hostFileInput = document.getElementById('hostFile');
+            const hostDropZone = document.getElementById('hostDropZone');
+            const hostPrompt = document.getElementById('hostPrompt');
+            const hostSelected = document.getElementById('hostSelected');
+            const hostFileName = document.getElementById('hostFileName');
+            const hostFileMeta = document.getElementById('hostFileMeta');
+            const hostStatus = document.getElementById('hostStatus');
+            const clearHostBtn = document.getElementById('clearHostBtn');
+
+            const guestFileInput = document.getElementById('guestFile');
+            const guestDropZone = document.getElementById('guestDropZone');
+            const guestPrompt = document.getElementById('guestPrompt');
+            const guestSelected = document.getElementById('guestSelected');
+            const guestFileName = document.getElementById('guestFileName');
+            const guestFileMeta = document.getElementById('guestFileMeta');
+            const guestStatus = document.getElementById('guestStatus');
+            const clearGuestBtn = document.getElementById('clearGuestBtn');
+            const guestEntriesPreview = document.getElementById('guestEntriesPreview');
+            const guestEntriesCount = document.getElementById('guestEntriesCount');
+            const guestEntriesList = document.getElementById('guestEntriesList');
+
+            const outputNameInput = document.getElementById('outputName');
+            const outputExtSuffix = document.getElementById('outputExtSuffix');
+            const rebaseOffsetsCheckbox = document.getElementById('rebaseOffsets');
+
+            const layoutPreview = document.getElementById('layoutPreview');
+            const layoutModeBadge = document.getElementById('layoutModeBadge');
+            const barHost = document.getElementById('barHost');
+            const barGuest = document.getElementById('barGuest');
+            const mapHostRange = document.getElementById('mapHostRange');
+            const mapGuestRange = document.getElementById('mapGuestRange');
+            const mapTotalSize = document.getElementById('mapTotalSize');
+
+            const combineBtn = document.getElementById('combineBtn');
+            const statusBanner = document.getElementById('statusBanner');
+            const statusMessage = document.getElementById('statusMessage');
+            const errorBanner = document.getElementById('errorBanner');
+            const errorMessage = document.getElementById('errorMessage');
+
+            const inspectFileInput = document.getElementById('inspectFile');
+            const inspectDropZone = document.getElementById('inspectDropZone');
+            const inspectErrorBanner = document.getElementById('inspectErrorBanner');
+            const inspectResult = document.getElementById('inspectResult');
+            const inspectHostFormat = document.getElementById('inspectHostFormat');
+            const inspectHostDetail = document.getElementById('inspectHostDetail');
+            const inspectZipStatus = document.getElementById('inspectZipStatus');
+            const inspectZipDetail = document.getElementById('inspectZipDetail');
+            const inspectEntriesBox = document.getElementById('inspectEntriesBox');
+            const inspectEntriesMeta = document.getElementById('inspectEntriesMeta');
+            const inspectEntriesBody = document.getElementById('inspectEntriesBody');
+            const extractZipBtn = document.getElementById('extractZipBtn');
+
+            const utf8Decoder = new TextDecoder('utf-8', { fatal: false });
+
+            // Formatting helpers
+            function formatBytes(bytes, decimals = 2) {
+                if (bytes === 0) return '0 B';
+                const k = 1024;
+                const dm = decimals < 0 ? 0 : decimals;
+                const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
             }
 
-            const hostFile = hostFileInput.files[0];
-            const guestFile = guestFileInput.files[0];
-            let outputName = outputNameInput.value.trim();
-            
-            const hostExtension = hostFile.name.substring(hostFile.name.lastIndexOf('.'));
-            if (!outputName) {
-                outputName = 'polyglot_result' + hostExtension;
-            } else if (!outputName.includes('.')) {
-                outputName += hostExtension;
+            function formatHex(num) {
+                return '0x' + Math.max(0, num).toString(16).toUpperCase().padStart(8, '0');
             }
-            
-            try {
-                const hostBuffer = await hostFile.arrayBuffer();
-                const guestBuffer = await guestFile.arrayBuffer();
-                
-                statusDiv.classList.remove('hidden');
-                errorDiv.classList.add('hidden');
-                combineBtn.disabled = true;
-                combineBtn.textContent = '⏳ Memproses...';
-                
-                const combinedArray = new Uint8Array(hostBuffer.byteLength + guestBuffer.byteLength);
-                combinedArray.set(new Uint8Array(hostBuffer), 0);
-                combinedArray.set(new Uint8Array(guestBuffer), hostBuffer.byteLength);
-                
-                const combinedBlob = new Blob([combinedArray], { type: hostFile.type });
-                
-                const url = URL.createObjectURL(combinedBlob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = outputName;
-                document.body.appendChild(a);
-                a.click();
-                
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-                
-                setTimeout(() => {
-                    statusDiv.classList.add('hidden');
+
+            function getFileExtension(filename) {
+                const idx = filename.lastIndexOf('.');
+                return idx > 0 ? filename.slice(idx).toLowerCase() : '';
+            }
+
+            function getFileStem(filename) {
+                const idx = filename.lastIndexOf('.');
+                return idx > 0 ? filename.slice(0, idx) : filename;
+            }
+
+            function sanitizeFileNameStem(stem) {
+                return stem.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim();
+            }
+
+            async function readSlice(file, start, end) {
+                const clampedStart = Math.max(0, start);
+                const clampedEnd = Math.min(file.size, end);
+                if (clampedEnd <= clampedStart) return new Uint8Array(0);
+                const buffer = await file.slice(clampedStart, clampedEnd).arrayBuffer();
+                return new Uint8Array(buffer);
+            }
+
+            function startsWithBytes(bytes, sig) {
+                if (bytes.length < sig.length) return false;
+                for (let i = 0; i < sig.length; i++) {
+                    if (bytes[i] !== sig[i]) return false;
+                }
+                return true;
+            }
+
+            function findBytesSubarray(haystack, needle, fromEnd = false) {
+                if (needle.length === 0 || haystack.length < needle.length) return -1;
+                if (fromEnd) {
+                    for (let i = haystack.length - needle.length; i >= 0; i--) {
+                        let match = true;
+                        for (let j = 0; j < needle.length; j++) {
+                            if (haystack[i + j] !== needle[j]) {
+                                match = false;
+                                break;
+                            }
+                        }
+                        if (match) return i;
+                    }
+                    return -1;
+                }
+                for (let i = 0; i <= haystack.length - needle.length; i++) {
+                    let match = true;
+                    for (let j = 0; j < needle.length; j++) {
+                        if (haystack[i + j] !== needle[j]) {
+                            match = false;
+                            break;
+                        }
+                    }
+                    if (match) return i;
+                }
+                return -1;
+            }
+
+            function findMpegSync(bytes) {
+                for (let i = 0; i <= bytes.length - 4; i++) {
+                    if (bytes[i] === 0xFF && (bytes[i + 1] & 0xE0) === 0xE0) {
+                        const versionBits = (bytes[i + 1] >> 3) & 0x03;
+                        const layerBits = (bytes[i + 1] >> 1) & 0x03;
+                        const bitrateIdx = (bytes[i + 2] >> 4) & 0x0F;
+                        const sampleRateIdx = (bytes[i + 2] >> 2) & 0x03;
+                        if (versionBits !== 1 && layerBits !== 0 && bitrateIdx !== 0x0F && sampleRateIdx !== 0x03) {
+                            return i;
+                        }
+                    }
+                }
+                return -1;
+            }
+
+            function findEocdInTail(tailBytes) {
+                if (tailBytes.length < 22) return -1;
+                const dv = new DataView(tailBytes.buffer, tailBytes.byteOffset, tailBytes.byteLength);
+                const minIdx = Math.max(0, tailBytes.length - EOCD_SEARCH_WINDOW);
+                for (let i = tailBytes.length - 22; i >= minIdx; i--) {
+                    if (dv.getUint32(i, true) === 0x06054b50) {
+                        const commentLen = dv.getUint16(i + 20, true);
+                        if (i + 22 + commentLen === tailBytes.length) {
+                            return i;
+                        }
+                    }
+                }
+                return -1;
+            }
+
+            // Detect host header signature & footer markers
+            async function analyzeHostFile(file, requireAllowedExt = true) {
+                const ext = getFileExtension(file.name);
+                if (requireAllowedExt && !ALLOWED_HOST_EXTS.includes(ext)) {
+                    throw new Error(`Format file host harus salah satu dari: ${ALLOWED_HOST_EXTS.join(', ')}`);
+                }
+                if (file.size === 0) {
+                    throw new Error('File host kosong (0 B) dan tidak dapat diproses.');
+                }
+
+                const head = await readSlice(file, 0, 16384);
+                const tailStart = Math.max(0, file.size - EOCD_SEARCH_WINDOW);
+                const tail = await readSlice(file, tailStart, file.size);
+
+                let format = null;
+                let signature = '';
+                let mimeType = file.type || 'application/octet-stream';
+                let footerNote = '';
+
+                const isJpeg = startsWithBytes(head, [0xFF, 0xD8, 0xFF]);
+                const isPng = startsWithBytes(head, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+                const isId3 = startsWithBytes(head, [0x49, 0x44, 0x33]);
+                const mpegSyncOffset = !isJpeg && !isPng && !isId3 ? findMpegSync(head) : -1;
+
+                if (ext === '.jpg' || ext === '.jpeg' || (!requireAllowedExt && isJpeg)) {
+                    if (!isJpeg) {
+                        throw new Error('Header biner file tidak sesuai dengan signature JPEG (FF D8 FF).');
+                    }
+                    format = 'JPEG';
+                    signature = 'FF D8 FF';
+                    mimeType = 'image/jpeg';
+                    const eoiIdx = findBytesSubarray(tail, [0xFF, 0xD9], true);
+                    footerNote = eoiIdx !== -1 ? `EOI @ ${formatHex(tailStart + eoiIdx)}` : 'EOI tidak terdeteksi di tail';
+                } else if (ext === '.png' || (!requireAllowedExt && isPng)) {
+                    if (!isPng) {
+                        throw new Error('Header biner file tidak sesuai dengan signature PNG (89 50 4E 47).');
+                    }
+                    format = 'PNG';
+                    signature = '89 50 4E 47';
+                    mimeType = 'image/png';
+                    const iendIdx = findBytesSubarray(tail, [0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82], true);
+                    footerNote = iendIdx !== -1 ? `IEND @ ${formatHex(tailStart + iendIdx)}` : 'Chunk IEND tidak terdeteksi di tail';
+                } else if (ext === '.mp3' || (!requireAllowedExt && (isId3 || mpegSyncOffset !== -1))) {
+                    if (!isId3 && mpegSyncOffset === -1) {
+                        throw new Error('Header file tidak mengandung tag ID3v2 maupun frame sync MP3 yang valid.');
+                    }
+                    format = 'MP3';
+                    signature = isId3 ? '49 44 33 (ID3v2)' : `MPEG Sync @ ${formatHex(mpegSyncOffset)}`;
+                    mimeType = 'audio/mpeg';
+                    footerNote = 'Stream audio MPEG';
+                } else if (startsWithBytes(head, [0x50, 0x4B, 0x03, 0x04]) || startsWithBytes(head, [0x50, 0x4B, 0x05, 0x06])) {
+                    format = 'ZIP';
+                    signature = '50 4B 03 04';
+                    mimeType = 'application/zip';
+                    footerNote = 'Arsip ZIP standar';
+                } else {
+                    format = 'Unknown';
+                    signature = Array.from(head.slice(0, 4)).map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+                    footerNote = 'Signature awal tidak dikenali sebagai media target';
+                }
+
+                const existingZipEocdRel = findEocdInTail(tail);
+
+                return {
+                    ext: ext || (format === 'JPEG' ? '.jpg' : format === 'PNG' ? '.png' : format === 'MP3' ? '.mp3' : ''),
+                    format,
+                    signature,
+                    mimeType,
+                    footerNote,
+                    hasEmbeddedZip: existingZipEocdRel !== -1
+                };
+            }
+
+            // Parse ZIP Central Directory & EOCD (supports both standalone ZIP and polyglot inspection)
+            async function parseZipStructure(file, requireStandalone = true) {
+                if (file.size < 22) {
+                    throw new Error('Ukuran file terlalu kecil untuk struktur arsip ZIP yang valid.');
+                }
+
+                const head = await readSlice(file, 0, 4);
+                const startsAsZip = startsWithBytes(head, [0x50, 0x4B, 0x03, 0x04]) || startsWithBytes(head, [0x50, 0x4B, 0x05, 0x06]);
+                if (requireStandalone && !startsAsZip) {
+                    throw new Error('Header file guest tidak sesuai dengan signature ZIP (PK 03 04 / 05 06).');
+                }
+
+                const tailStart = Math.max(0, file.size - EOCD_SEARCH_WINDOW);
+                const tail = await readSlice(file, tailStart, file.size);
+                const eocdRel = findEocdInTail(tail);
+                if (eocdRel === -1) {
+                    if (requireStandalone) {
+                        throw new Error('Struktur End of Central Directory (EOCD) ZIP tidak ditemukan atau arsip korup.');
+                    }
+                    return null;
+                }
+
+                const eocdOffset = tailStart + eocdRel;
+                const dv = new DataView(tail.buffer, tail.byteOffset, tail.byteLength);
+
+                const diskNumber = dv.getUint16(eocdRel + 4, true);
+                const cdStartDisk = dv.getUint16(eocdRel + 6, true);
+                const totalEntries = dv.getUint16(eocdRel + 10, true);
+                const cdSize = dv.getUint32(eocdRel + 12, true);
+                const cdOffset = dv.getUint32(eocdRel + 16, true);
+                const commentLen = dv.getUint16(eocdRel + 20, true);
+
+                if (diskNumber !== 0 || cdStartDisk !== 0) {
+                    throw new Error('Arsip ZIP multi-disk (split archive) tidak didukung.');
+                }
+
+                const hasZip64Locator = eocdRel >= 20 && dv.getUint32(eocdRel - 20, true) === 0x07064b50;
+                const isZip64 = hasZip64Locator || totalEntries === 0xFFFF || cdSize === 0xFFFFFFFF || cdOffset === 0xFFFFFFFF;
+
+                if (isZip64) {
+                    return {
+                        isZip64: true,
+                        eocdOffset,
+                        cdOffset,
+                        cdSize,
+                        totalEntries,
+                        entries: [],
+                        totalUncompressed: 0,
+                        alignment: 'ZIP64',
+                        zipStart: 0,
+                        canTailPatch: false
+                    };
+                }
+
+                const expectedRawCdStart = eocdOffset - cdSize;
+                if (expectedRawCdStart < 0 || cdSize > eocdOffset) {
+                    throw new Error('Ukuran Central Directory ZIP tidak konsisten dengan ukuran file.');
+                }
+
+                let actualCdStart = cdOffset;
+                let alignment = 'Standalone';
+                let offsetDelta = 0;
+
+                if (cdOffset === expectedRawCdStart) {
+                    actualCdStart = cdOffset;
+                    alignment = cdOffset === 0 ? 'Standalone' : 'Aligned';
+                } else {
+                    // Check if CD is actually at cdOffset (rebased) vs expectedRawCdStart (raw appended)
+                    const checkRebased = cdOffset + cdSize <= eocdOffset ? await readSlice(file, cdOffset, cdOffset + 4) : new Uint8Array(0);
+                    const checkRaw = await readSlice(file, expectedRawCdStart, expectedRawCdStart + 4);
+
+                    if (totalEntries > 0 && startsWithBytes(checkRebased, [0x50, 0x4B, 0x01, 0x02])) {
+                        actualCdStart = cdOffset;
+                        alignment = 'Aligned';
+                    } else if (totalEntries > 0 && startsWithBytes(checkRaw, [0x50, 0x4B, 0x01, 0x02])) {
+                        actualCdStart = expectedRawCdStart;
+                        offsetDelta = expectedRawCdStart - cdOffset;
+                        alignment = offsetDelta > 0 ? 'Raw Append' : 'Standalone';
+                    } else if (totalEntries === 0 && cdSize === 0) {
+                        actualCdStart = expectedRawCdStart;
+                        offsetDelta = expectedRawCdStart - cdOffset;
+                        alignment = offsetDelta > 0 ? 'Raw Append' : (cdOffset > 0 ? 'Aligned' : 'Standalone');
+                    } else {
+                        throw new Error('Lokasi Central Directory ZIP tidak dapat diverifikasi.');
+                    }
+                }
+
+                if (requireStandalone && offsetDelta !== 0) {
+                    throw new Error('File ZIP guest memiliki data awalan tak dikenal sebelum header arsip.');
+                }
+
+                const cdBuffer = await readSlice(file, actualCdStart, actualCdStart + cdSize);
+                const cdView = new DataView(cdBuffer.buffer, cdBuffer.byteOffset, cdBuffer.byteLength);
+
+                const entries = [];
+                let cursor = 0;
+                let totalUncompressed = 0;
+                let minLocalOffset = Infinity;
+                let hasZip64Entry = false;
+                let canTailPatch = true;
+
+                for (let i = 0; i < totalEntries; i++) {
+                    if (cursor + 46 > cdBuffer.length) {
+                        throw new Error('Entri Central Directory ZIP terpotong.');
+                    }
+                    if (cdView.getUint32(cursor, true) !== 0x02014b50) {
+                        throw new Error(`Signature Central Directory tidak valid pada entri ke-${i + 1}.`);
+                    }
+
+                    const flags = cdView.getUint16(cursor + 8, true);
+                    const method = cdView.getUint16(cursor + 10, true);
+                    const compressedSize = cdView.getUint32(cursor + 20, true);
+                    const uncompressedSize = cdView.getUint32(cursor + 24, true);
+                    const fnLen = cdView.getUint16(cursor + 28, true);
+                    const extraLen = cdView.getUint16(cursor + 30, true);
+                    const commentEntryLen = cdView.getUint16(cursor + 32, true);
+                    const localHeaderOffset = cdView.getUint32(cursor + 42, true);
+
+                    if (cursor + 46 + fnLen + extraLen + commentEntryLen > cdBuffer.length) {
+                        throw new Error('Panjang metadata entri Central Directory melebihi batas buffer.');
+                    }
+
+                    if (localHeaderOffset === 0xFFFFFFFF || compressedSize === 0xFFFFFFFF || uncompressedSize === 0xFFFFFFFF) {
+                        hasZip64Entry = true;
+                    }
+                    if (localHeaderOffset >= actualCdStart && alignment !== 'Raw Append') {
+                        canTailPatch = false;
+                    }
+                    if (localHeaderOffset < minLocalOffset) {
+                        minLocalOffset = localHeaderOffset;
+                    }
+
+                    const nameBytes = cdBuffer.subarray(cursor + 46, cursor + 46 + fnLen);
+                    const name = utf8Decoder.decode(nameBytes);
+
+                    entries.push({
+                        name,
+                        flags,
+                        method,
+                        compressedSize,
+                        uncompressedSize,
+                        localHeaderOffset,
+                        cdEntryRelOffset: cursor
+                    });
+
+                    totalUncompressed += uncompressedSize;
+                    cursor += 46 + fnLen + extraLen + commentEntryLen;
+                }
+
+                let zipStart = 0;
+                if (alignment === 'Raw Append') {
+                    zipStart = offsetDelta;
+                } else if (totalEntries > 0) {
+                    zipStart = Number.isFinite(minLocalOffset) ? minLocalOffset : actualCdStart;
+                    if (zipStart > 0 && startsAsZip === false) {
+                        alignment = 'Aligned';
+                    }
+                } else {
+                    zipStart = actualCdStart;
+                }
+
+                if (alignment === 'Aligned' && zipStart === 0 && !startsAsZip) {
+                    alignment = 'Raw Append';
+                }
+
+                if (requireStandalone && zipStart !== 0) {
+                    throw new Error('File guest harus berupa arsip ZIP murni yang dimulai dari offset 0.');
+                }
+
+                return {
+                    isZip64: hasZip64Entry,
+                    eocdOffset,
+                    cdOffset,
+                    actualCdStart,
+                    cdSize,
+                    commentLen,
+                    totalEntries,
+                    entries,
+                    totalUncompressed,
+                    alignment,
+                    offsetDelta,
+                    zipStart,
+                    canTailPatch: canTailPatch && !hasZip64Entry
+                };
+            }
+
+            // Patch ZIP offsets in Central Directory + EOCD by shiftDelta (can be positive or negative)
+            async function buildShiftedZipTail(file, zipInfo, shiftDelta) {
+                const tailSliceStart = zipInfo.actualCdStart;
+                const tailBytes = await readSlice(file, tailSliceStart, file.size);
+                const dv = new DataView(tailBytes.buffer, tailBytes.byteOffset, tailBytes.byteLength);
+
+                const eocdRel = zipInfo.eocdOffset - tailSliceStart;
+                dv.setUint32(eocdRel + 16, zipInfo.cdOffset + shiftDelta, true);
+
+                for (const entry of zipInfo.entries) {
+                    const pos = entry.cdEntryRelOffset;
+                    dv.setUint32(pos + 42, entry.localHeaderOffset + shiftDelta, true);
+                }
+
+                return tailBytes;
+            }
+
+            // UI feedback helpers
+            function showError(message) {
+                errorMessage.textContent = message;
+                errorBanner.classList.remove('hidden');
+                statusBanner.classList.add('hidden');
+            }
+
+            function hideError() {
+                errorBanner.classList.add('hidden');
+            }
+
+            function showStatus(message) {
+                if (state.statusTimer) {
+                    clearTimeout(state.statusTimer);
+                    state.statusTimer = null;
+                }
+                statusMessage.textContent = message;
+                statusBanner.classList.remove('hidden');
+                errorBanner.classList.add('hidden');
+            }
+
+            function switchTab(target) {
+                const isGen = target === 'generator';
+                tabGenerator.setAttribute('aria-selected', String(isGen));
+                tabInspector.setAttribute('aria-selected', String(!isGen));
+
+                tabGenerator.className = isGen
+                    ? 'px-4 py-3.5 text-sm font-medium border-b-2 border-sky-400 text-slate-100 transition-colors'
+                    : 'px-4 py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-colors';
+
+                tabInspector.className = !isGen
+                    ? 'px-4 py-3.5 text-sm font-medium border-b-2 border-sky-400 text-slate-100 transition-colors'
+                    : 'px-4 py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-colors';
+
+                panelGenerator.classList.toggle('hidden', !isGen);
+                panelInspector.classList.toggle('hidden', isGen);
+            }
+
+            function resetHostUI() {
+                state.hostFile = null;
+                state.hostInfo = null;
+                hostFileInput.value = '';
+                hostDropZone.classList.remove('file-success-sky', 'file-error');
+                hostPrompt.classList.remove('hidden');
+                hostSelected.classList.add('hidden');
+                hostStatus.classList.add('hidden');
+                hostStatus.textContent = '';
+                if (!state.outputEdited) {
+                    outputNameInput.value = '';
+                }
+                outputExtSuffix.textContent = '.ext';
+                updateGeneratorState();
+            }
+
+            function resetGuestUI() {
+                state.guestFile = null;
+                state.guestInfo = null;
+                guestFileInput.value = '';
+                guestDropZone.classList.remove('file-success-emerald', 'file-error');
+                guestPrompt.classList.remove('hidden');
+                guestSelected.classList.add('hidden');
+                guestStatus.classList.add('hidden');
+                guestStatus.textContent = '';
+                guestEntriesPreview.classList.add('hidden');
+                guestEntriesList.replaceChildren();
+                updateGeneratorState();
+            }
+
+            function renderGuestEntries(entries) {
+                guestEntriesList.replaceChildren();
+                if (!entries || entries.length === 0) {
+                    guestEntriesCount.textContent = 'Arsip kosong (0 entri)';
+                    const li = document.createElement('li');
+                    li.className = 'text-slate-500 italic';
+                    li.textContent = 'Tidak ada entri file di dalam arsip ZIP.';
+                    guestEntriesList.appendChild(li);
+                    guestEntriesPreview.classList.remove('hidden');
+                    return;
+                }
+
+                guestEntriesCount.textContent = `${entries.length} entri`;
+                const limit = Math.min(entries.length, 50);
+                for (let i = 0; i < limit; i++) {
+                    const entry = entries[i];
+                    const li = document.createElement('li');
+                    li.className = 'flex items-center justify-between gap-2';
+
+                    const nameSpan = document.createElement('span');
+                    nameSpan.className = 'truncate text-slate-300';
+                    nameSpan.textContent = entry.name;
+
+                    const sizeSpan = document.createElement('span');
+                    sizeSpan.className = 'text-slate-500 shrink-0';
+                    sizeSpan.textContent = formatBytes(entry.uncompressedSize);
+
+                    li.appendChild(nameSpan);
+                    li.appendChild(sizeSpan);
+                    guestEntriesList.appendChild(li);
+                }
+
+                if (entries.length > limit) {
+                    const li = document.createElement('li');
+                    li.className = 'text-slate-500 pt-1';
+                    li.textContent = `...dan ${entries.length - limit} entri lainnya`;
+                    guestEntriesList.appendChild(li);
+                }
+                guestEntriesPreview.classList.remove('hidden');
+            }
+
+            function canRebaseCurrentSelection() {
+                if (!state.hostFile || !state.guestFile || !state.guestInfo) return { allowed: false, reason: '' };
+                if (state.guestInfo.isZip64) {
+                    return { allowed: false, reason: 'ZIP64 terdeteksi (mode raw append)' };
+                }
+                if (state.hostFile.size + state.guestFile.size > MAX_ZIP32_SIZE) {
+                    return { allowed: false, reason: 'Total > 4 GiB (mode raw append)' };
+                }
+                if (!state.guestInfo.canTailPatch) {
+                    return { allowed: false, reason: 'Struktur ZIP non-linear (mode raw append)' };
+                }
+                return { allowed: true, reason: '' };
+            }
+
+            function updateGeneratorState() {
+                const hasHost = Boolean(state.hostFile && state.hostInfo);
+                const hasGuest = Boolean(state.guestFile && state.guestInfo);
+
+                if (hasHost && hasGuest) {
+                    const totalSize = state.hostFile.size + state.guestFile.size;
+                    const hostPct = totalSize > 0 ? Math.max(4, Math.min(96, (state.hostFile.size / totalSize) * 100)) : 50;
+                    barHost.style.width = `${hostPct.toFixed(1)}%`;
+                    barGuest.style.width = `${(100 - hostPct).toFixed(1)}%`;
+
+                    mapHostRange.textContent = `${formatHex(0)} - ${formatHex(state.hostFile.size - 1)} (${formatBytes(state.hostFile.size)})`;
+                    mapGuestRange.textContent = `${formatHex(state.hostFile.size)} - ${formatHex(totalSize - 1)} (${formatBytes(state.guestFile.size)})`;
+                    mapTotalSize.textContent = formatBytes(totalSize);
+
+                    const rebaseCheck = canRebaseCurrentSelection();
+                    if (rebaseOffsetsCheckbox.checked && rebaseCheck.allowed) {
+                        layoutModeBadge.textContent = 'Offset Rebased';
+                        layoutModeBadge.className = 'font-mono text-[11px] px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20';
+                    } else if (!rebaseOffsetsCheckbox.checked) {
+                        layoutModeBadge.textContent = 'Raw Append';
+                        layoutModeBadge.className = 'font-mono text-[11px] px-2 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-slate-600/50';
+                    } else {
+                        layoutModeBadge.textContent = rebaseCheck.reason;
+                        layoutModeBadge.className = 'font-mono text-[11px] px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/25';
+                    }
+
+                    layoutPreview.classList.remove('hidden');
                     combineBtn.disabled = false;
-                    combineBtn.textContent = 'GABUNGKAN FILE';
-                }, 3000);
-                
-            } catch (error) {
-                showError(`Terjadi kesalahan: ${error.message}`);
-                combineBtn.disabled = false;
-                combineBtn.textContent = 'GABUNGKAN FILE';
+                } else {
+                    layoutPreview.classList.add('hidden');
+                    combineBtn.disabled = true;
+                }
             }
-        }
 
-        window.addEventListener('DOMContentLoaded', () => {
-            combineBtn.disabled = true;
-        });
+            async function handleHostFile(file) {
+                if (!file) {
+                    resetHostUI();
+                    return;
+                }
+
+                hideError();
+                try {
+                    const info = await analyzeHostFile(file, true);
+                    state.hostFile = file;
+                    state.hostInfo = info;
+
+                    hostDropZone.classList.remove('file-error');
+                    hostDropZone.classList.add('file-success-sky');
+                    hostPrompt.classList.add('hidden');
+                    hostSelected.classList.remove('hidden');
+
+                    hostFileName.textContent = file.name;
+                    hostFileMeta.textContent = `${info.format} (${info.signature}) · ${formatBytes(file.size)} · ${info.footerNote}`;
+
+                    outputExtSuffix.textContent = info.ext;
+                    if (!state.outputEdited || !outputNameInput.value.trim()) {
+                        outputNameInput.value = `${getFileStem(file.name)}_polyglot`;
+                        state.outputEdited = false;
+                    }
+
+                    if (info.hasEmbeddedZip) {
+                        hostStatus.textContent = 'Peringatan: File host sudah memiliki penanda ZIP EOCD. Penggabungan baru akan menimpa referensi arsip sebelumnya.';
+                        hostStatus.className = 'mt-2 font-mono text-xs text-amber-400';
+                        hostStatus.classList.remove('hidden');
+                    } else {
+                        hostStatus.classList.add('hidden');
+                        hostStatus.textContent = '';
+                    }
+                } catch (err) {
+                    state.hostFile = null;
+                    state.hostInfo = null;
+                    hostDropZone.classList.remove('file-success-sky');
+                    hostDropZone.classList.add('file-error');
+                    hostPrompt.classList.remove('hidden');
+                    hostSelected.classList.add('hidden');
+                    hostStatus.textContent = err.message;
+                    hostStatus.className = 'mt-2 font-mono text-xs text-rose-400';
+                    hostStatus.classList.remove('hidden');
+                    showError(err.message);
+                }
+                updateGeneratorState();
+            }
+
+            async function handleGuestFile(file) {
+                if (!file) {
+                    resetGuestUI();
+                    return;
+                }
+
+                hideError();
+                const ext = getFileExtension(file.name);
+                if (ext !== '.zip') {
+                    state.guestFile = null;
+                    state.guestInfo = null;
+                    guestDropZone.classList.remove('file-success-emerald');
+                    guestDropZone.classList.add('file-error');
+                    guestPrompt.classList.remove('hidden');
+                    guestSelected.classList.add('hidden');
+                    guestEntriesPreview.classList.add('hidden');
+                    guestStatus.textContent = 'File guest harus berekstensi .zip';
+                    guestStatus.className = 'mt-2 font-mono text-xs text-rose-400';
+                    guestStatus.classList.remove('hidden');
+                    showError('File guest harus berupa arsip .zip yang valid.');
+                    updateGeneratorState();
+                    return;
+                }
+
+                try {
+                    const zipInfo = await parseZipStructure(file, true);
+                    state.guestFile = file;
+                    state.guestInfo = zipInfo;
+
+                    guestDropZone.classList.remove('file-error');
+                    guestDropZone.classList.add('file-success-emerald');
+                    guestPrompt.classList.add('hidden');
+                    guestSelected.classList.remove('hidden');
+
+                    guestFileName.textContent = file.name;
+                    const typeLabel = zipInfo.isZip64 ? 'ZIP64' : 'ZIP32';
+                    guestFileMeta.textContent = `${typeLabel} · ${formatBytes(file.size)} · ${zipInfo.totalEntries} entri (${formatBytes(zipInfo.totalUncompressed)} uncompressed)`;
+
+                    if (zipInfo.isZip64) {
+                        guestStatus.textContent = 'Catatan: Arsip menggunakan format ZIP64. Penggabungan dilakukan dalam mode raw tanpa mengubah offset 64-bit.';
+                        guestStatus.className = 'mt-2 font-mono text-xs text-amber-400';
+                        guestStatus.classList.remove('hidden');
+                    } else {
+                        guestStatus.classList.add('hidden');
+                        guestStatus.textContent = '';
+                    }
+
+                    renderGuestEntries(zipInfo.entries);
+                } catch (err) {
+                    state.guestFile = null;
+                    state.guestInfo = null;
+                    guestDropZone.classList.remove('file-success-emerald');
+                    guestDropZone.classList.add('file-error');
+                    guestPrompt.classList.remove('hidden');
+                    guestSelected.classList.add('hidden');
+                    guestEntriesPreview.classList.add('hidden');
+                    guestStatus.textContent = err.message;
+                    guestStatus.className = 'mt-2 font-mono text-xs text-rose-400';
+                    guestStatus.classList.remove('hidden');
+                    showError(err.message);
+                }
+                updateGeneratorState();
+            }
+
+            function triggerBlobDownload(blob, filename) {
+                const url = URL.createObjectURL(blob);
+                const anchor = document.createElement('a');
+                anchor.href = url;
+                anchor.download = filename;
+                document.body.appendChild(anchor);
+                anchor.click();
+                document.body.removeChild(anchor);
+                setTimeout(() => URL.revokeObjectURL(url), 15000);
+            }
+
+            async function combineFiles() {
+                if (!state.hostFile || !state.hostInfo || !state.guestFile || !state.guestInfo) {
+                    showError('Harap pilih file host dan file guest yang valid terlebih dahulu.');
+                    return;
+                }
+
+                let rawStem = sanitizeFileNameStem(outputNameInput.value);
+                if (rawStem.toLowerCase().endsWith(state.hostInfo.ext)) {
+                    rawStem = rawStem.slice(0, -state.hostInfo.ext.length);
+                }
+                const finalName = (rawStem || 'polyglot_result') + state.hostInfo.ext;
+
+                combineBtn.disabled = true;
+                combineBtn.textContent = 'Memproses file...';
+                hideError();
+
+                try {
+                    const rebaseCheck = canRebaseCurrentSelection();
+                    const useRebase = rebaseOffsetsCheckbox.checked && rebaseCheck.allowed;
+
+                    let combinedBlob;
+                    if (useRebase) {
+                        const shiftedTail = await buildShiftedZipTail(state.guestFile, state.guestInfo, state.hostFile.size);
+                        const zipPrefix = state.guestFile.slice(0, state.guestInfo.actualCdStart);
+                        combinedBlob = new Blob([state.hostFile, zipPrefix, shiftedTail], { type: state.hostInfo.mimeType });
+                    } else {
+                        combinedBlob = new Blob([state.hostFile, state.guestFile], { type: state.hostInfo.mimeType });
+                    }
+
+                    triggerBlobDownload(combinedBlob, finalName);
+
+                    const modeText = useRebase ? 'dengan penyesuaian offset ZIP' : 'dalam mode raw append';
+                    showStatus(`Berhasil membuat "${finalName}" (${formatBytes(combinedBlob.size)}) ${modeText}. Unduhan dimulai otomatis.`);
+
+                    state.statusTimer = setTimeout(() => {
+                        statusBanner.classList.add('hidden');
+                        state.statusTimer = null;
+                    }, 5000);
+                } catch (err) {
+                    showError(`Terjadi kesalahan saat memproses file: ${err.message}`);
+                } finally {
+                    combineBtn.textContent = 'Gabungkan & Unduh Polyglot';
+                    updateGeneratorState();
+                }
+            }
+
+            // Inspector handling
+            async function inspectFile(file) {
+                if (!file) return;
+                inspectErrorBanner.classList.add('hidden');
+                inspectResult.classList.add('hidden');
+                inspectEntriesBox.classList.add('hidden');
+                extractZipBtn.classList.add('hidden');
+                state.inspectFile = file;
+                state.inspectReport = null;
+
+                try {
+                    const hostAnalysis = await analyzeHostFile(file, false);
+                    let zipReport = null;
+                    let zipError = '';
+
+                    try {
+                        zipReport = await parseZipStructure(file, false);
+                    } catch (zErr) {
+                        zipError = zErr.message;
+                    }
+
+                    inspectHostFormat.textContent = `${hostAnalysis.format} (${formatBytes(file.size)})`;
+                    inspectHostDetail.textContent = `Signature: ${hostAnalysis.signature} · ${hostAnalysis.footerNote}`;
+
+                    if (zipReport) {
+                        state.inspectReport = zipReport;
+                        inspectZipStatus.textContent = zipReport.alignment;
+                        inspectZipStatus.className = 'text-sm font-semibold text-emerald-400 mt-1';
+                        inspectZipDetail.textContent = `EOCD @ ${formatHex(zipReport.eocdOffset)} · Payload mulai @ ${formatHex(zipReport.zipStart)} · ${zipReport.totalEntries} entri`;
+
+                        inspectEntriesBody.replaceChildren();
+                        if (zipReport.entries.length > 0) {
+                            inspectEntriesMeta.textContent = `${zipReport.totalEntries} entri · ${formatBytes(zipReport.totalUncompressed)} total`;
+                            for (const entry of zipReport.entries) {
+                                const tr = document.createElement('tr');
+
+                                const tdName = document.createElement('td');
+                                tdName.className = 'px-3.5 py-2 text-slate-200 break-all';
+                                tdName.textContent = entry.name;
+
+                                const tdRaw = document.createElement('td');
+                                tdRaw.className = 'px-3.5 py-2 text-right text-slate-400 whitespace-nowrap';
+                                tdRaw.textContent = formatBytes(entry.uncompressedSize);
+
+                                const tdComp = document.createElement('td');
+                                tdComp.className = 'px-3.5 py-2 text-right text-slate-400 whitespace-nowrap';
+                                tdComp.textContent = formatBytes(entry.compressedSize);
+
+                                tr.appendChild(tdName);
+                                tr.appendChild(tdRaw);
+                                tr.appendChild(tdComp);
+                                inspectEntriesBody.appendChild(tr);
+                            }
+                            inspectEntriesBox.classList.remove('hidden');
+                        }
+
+                        if (!zipReport.isZip64 && zipReport.zipStart < file.size) {
+                            extractZipBtn.classList.remove('hidden');
+                        }
+                    } else {
+                        inspectZipStatus.textContent = 'Tidak Ditemukan';
+                        inspectZipStatus.className = 'text-sm font-semibold text-slate-400 mt-1';
+                        inspectZipDetail.textContent = zipError || 'Tidak ada struktur EOCD ZIP pada bagian akhir file.';
+                    }
+
+                    inspectResult.classList.remove('hidden');
+                } catch (err) {
+                    inspectErrorBanner.textContent = `Gagal menganalisis file: ${err.message}`;
+                    inspectErrorBanner.classList.remove('hidden');
+                }
+            }
+
+            async function extractEmbeddedZip() {
+                if (!state.inspectFile || !state.inspectReport) return;
+                const file = state.inspectFile;
+                const report = state.inspectReport;
+
+                extractZipBtn.disabled = true;
+                extractZipBtn.textContent = 'Mengekstrak arsip...';
+                try {
+                    let zipBlob;
+                    if (report.alignment === 'Aligned' && report.zipStart > 0) {
+                        const normalizedTail = await buildShiftedZipTail(file, report, -report.zipStart);
+                        const bodySlice = file.slice(report.zipStart, report.actualCdStart);
+                        zipBlob = new Blob([bodySlice, normalizedTail], { type: 'application/zip' });
+                    } else {
+                        zipBlob = new Blob([file.slice(report.zipStart, file.size)], { type: 'application/zip' });
+                    }
+                    const outName = `${getFileStem(file.name)}_extracted.zip`;
+                    triggerBlobDownload(zipBlob, outName);
+                } catch (err) {
+                    inspectErrorBanner.textContent = `Gagal mengekstrak ZIP: ${err.message}`;
+                    inspectErrorBanner.classList.remove('hidden');
+                } finally {
+                    extractZipBtn.disabled = false;
+                    extractZipBtn.textContent = 'Ekstrak & Unduh ZIP Tersemat';
+                }
+            }
+
+            // Drag & Drop binding helper
+            function bindDropZone(dropZone, activeClass, onFile) {
+                ['dragenter', 'dragover'].forEach(evt => {
+                    dropZone.addEventListener(evt, e => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dropZone.classList.add(activeClass);
+                    });
+                });
+                ['dragleave', 'drop'].forEach(evt => {
+                    dropZone.addEventListener(evt, e => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dropZone.classList.remove(activeClass);
+                    });
+                });
+                dropZone.addEventListener('drop', e => {
+                    const dropped = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                    if (dropped) {
+                        onFile(dropped);
+                    }
+                });
+            }
+
+            // Event wiring
+            tabGenerator.addEventListener('click', () => switchTab('generator'));
+            tabInspector.addEventListener('click', () => switchTab('inspector'));
+
+            hostFileInput.addEventListener('change', () => handleHostFile(hostFileInput.files[0] || null));
+            guestFileInput.addEventListener('change', () => handleGuestFile(guestFileInput.files[0] || null));
+            inspectFileInput.addEventListener('change', () => inspectFile(inspectFileInput.files[0] || null));
+
+            clearHostBtn.addEventListener('click', resetHostUI);
+            clearGuestBtn.addEventListener('click', resetGuestUI);
+
+            outputNameInput.addEventListener('input', () => {
+                state.outputEdited = outputNameInput.value.trim().length > 0;
+            });
+
+            rebaseOffsetsCheckbox.addEventListener('change', updateGeneratorState);
+            combineBtn.addEventListener('click', combineFiles);
+            extractZipBtn.addEventListener('click', extractEmbeddedZip);
+
+            bindDropZone(hostDropZone, 'drag-active-sky', handleHostFile);
+            bindDropZone(guestDropZone, 'drag-active-emerald', handleGuestFile);
+            bindDropZone(inspectDropZone, 'drag-active-sky', inspectFile);
+
+            // Prevent accidental file navigation when dropping outside drop zones
+            window.addEventListener('dragover', e => e.preventDefault());
+            window.addEventListener('drop', e => e.preventDefault());
+        })();
     </script>
 </body>
 </html>
